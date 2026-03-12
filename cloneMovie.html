@@ -1,0 +1,672 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IMDb NEXUS | The World's Most Advanced Clone</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/3.2.1/anime.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap"
+        rel="stylesheet">
+    <style>
+        :root {
+            --imdb-gold: #f5c518;
+            --deep-black: #0a0a0a;
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--deep-black);
+            color: white;
+            overflow-x: hidden;
+        }
+
+        /* Glassmorphism Effect */
+        .glass-nav {
+            background: rgba(10, 10, 10, 0.7);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(5px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* 3D Transform Styles */
+        .perspective-container {
+            perspective: 2000px;
+        }
+
+        .three-d-card {
+            transform-style: preserve-3d;
+            transition: transform 0.1s ease;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #111;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: var(--imdb-gold);
+            border-radius: 10px;
+        }
+
+        /* Cinematic Gradient Overlay */
+        .cinematic-vignette {
+            background: radial-gradient(circle, transparent 20%, rgba(0, 0, 0, 0.8) 100%),
+                linear-gradient(0deg, var(--deep-black) 5%, transparent 50%);
+        }
+
+        .search-hit {
+            border-left: 4px solid var(--imdb-gold);
+            background: rgba(245, 197, 24, 0.1);
+        }
+
+        /* The large rank numbers from your screenshot */
+        .rank-number {
+            font-size: 8rem;
+            font-weight: 900;
+            line-height: 1;
+            position: absolute;
+            left: -25px;
+            bottom: -20px;
+            z-index: 10;
+            color: #050505;
+            -webkit-text-stroke: 2px rgba(255, 255, 255, 0.5);
+            transition: all 0.5s cubic-bezier(0.23, 1, 0.32, 1);
+        }
+
+        .trending-card:hover .rank-number {
+            -webkit-text-stroke: 2px #f5c518;
+            transform: scale(1.1) translateX(10px);
+        }
+
+        .poster-wrapper {
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        /* Custom styles for the circular celeb cards */
+    .celeb-card {
+        flex: 0 0 auto;
+        width: 180px;
+        text-align: center;
+    }
+
+    .celeb-image-wrapper {
+        width: 160px;
+        height: 160px;
+        position: relative;
+        margin: 0 auto 20px;
+        cursor: pointer;
+    }
+
+    .celeb-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        transition: all 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+    }
+
+    .celeb-card:hover .celeb-img {
+        border-color: #f5c518;
+        transform: scale(1.1);
+        box-shadow: 0 0 30px rgba(245, 197, 24, 0.2);
+    }
+
+    .celeb-rank {
+        position: absolute;
+        top: 0;
+        right: 0;
+        background: #f5c518;
+        color: black;
+        width: 35px;
+        height: 35px;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-weight: 900;
+        font-size: 0.85rem;
+        border: 4px solid #050505;
+        box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Custom shadow for the featured content to make text readable */
+    .featured-card::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        box-shadow: inset 0 -120px 100px -50px rgba(0,0,0,0.9);
+        pointer-events: none;
+    }
+    </style>
+</head>
+
+<body class="antialiased">
+
+    <nav class="fixed top-0 w-full z-[100] glass-nav py-3 px-6 md:px-12 flex justify-between items-center">
+        <div class="flex items-center space-x-10">
+            <div
+                class="bg-[#f5c518] text-black font-[900] px-4 py-1.5 rounded-md text-2xl tracking-tighter cursor-pointer logo-trigger">
+                IMDb</div>
+            <ul class="hidden lg:flex space-x-8 text-sm font-semibold text-gray-400">
+                <li class="hover:text-white cursor-pointer transition">Browse</li>
+                <li class="hover:text-white cursor-pointer transition">Community</li>
+                <li class="hover:text-white cursor-pointer transition">Watchlist</li>
+            </ul>
+        </div>
+
+        <div class="relative flex-1 max-w-2xl mx-10 group">
+            <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none">
+                <svg class="w-5 h-5 text-gray-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                </svg>
+            </div>
+            <input type="text" id="mainSearch" placeholder="Search across 10 million titles..."
+                class="w-full bg-[#1a1a1a] border border-zinc-800 text-white text-sm rounded-full pl-12 pr-4 py-2.5 focus:ring-2 focus:ring-[#f5c518] focus:border-transparent outline-none transition-all duration-300">
+
+            <div id="searchResults"
+                class="absolute top-14 w-full glass-nav rounded-2xl overflow-hidden hidden shadow-2xl">
+            </div>
+        </div>
+
+        <div class="flex items-center space-x-6">
+            <span class="text-sm font-bold hidden sm:block">Sign In</span>
+            <button class="bg-[#222] hover:bg-[#333] px-5 py-2 rounded-lg text-sm font-bold transition">EN</button>
+        </div>
+    </nav>
+
+    <header class="relative w-full h-screen flex items-center overflow-hidden">
+        <div class="absolute inset-0 z-0">
+            <video autoplay muted loop class="w-full h-full object-cover scale-110 blur-[2px] opacity-40">
+                <source src="https://v1.pexels.com/video-files/3209828/3209828-uhd_2560_1440_25fps.mp4"
+                    type="video/mp4">
+            </video>
+            <div class="absolute inset-0 cinematic-vignette"></div>
+        </div>
+
+        <div class="container mx-auto px-6 md:px-12 grid lg:grid-cols-2 gap-12 relative z-10">
+            <div class="hero-content mt-20">
+                <div
+                    class="inline-block px-3 py-1 bg-yellow-500/10 border border-yellow-500/20 text-yellow-500 text-xs font-black rounded mb-6 stagger-hero uppercase tracking-widest">
+                    Featured Trailer</div>
+                <h1 class="text-6xl md:text-8xl font-extrabold mb-6 tracking-tight leading-[0.9] stagger-hero">BLADE
+                    RUNNER <br><span class="text-yellow-500">2049</span></h1>
+                <p class="text-xl text-gray-400 max-w-lg mb-10 stagger-hero leading-relaxed">A young blade runner's
+                    discovery of a long-buried secret leads him to track down former blade runner Rick Deckard.</p>
+                <div class="flex flex-wrap gap-4 stagger-hero">
+                    <button
+                        class="bg-yellow-500 text-black px-10 py-4 rounded-xl font-black text-lg hover:scale-105 transition active:scale-95 shadow-[0_0_30px_rgba(245,197,24,0.3)]">▶
+                        Watch Trailer</button>
+                    <button class="glass-card px-10 py-4 rounded-xl font-black text-lg hover:bg-white/10 transition">★
+                        Add to List</button>
+                </div>
+            </div>
+
+            <div class="hidden lg:flex justify-center items-center perspective-container">
+                <div class="three-d-card w-[350px] h-[500px] rounded-3xl overflow-hidden shadow-2xl relative"
+                    id="floatingCard">
+                    <img src="https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=2070"
+                        class="w-full h-full object-cover" alt="Blade Runner">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                    <div class="absolute bottom-10 left-10">
+                        <p class="text-yellow-500 font-bold text-2xl">★ 8.0</p>
+                        <p class="text-white text-sm opacity-60">Visual Masterpiece</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section class="py-24 px-6 md:px-12 bg-[#0a0a0a]">
+        <div class="flex justify-between items-end mb-16">
+            <div>
+                <h2 class="text-4xl font-extrabold flex items-center mb-2">
+                    <span class="w-2 h-10 bg-yellow-500 mr-4 rounded-full"></span>
+                    Trending Titles
+                </h2>
+                <p class="text-gray-500 font-medium">Top picks updated every hour based on global data.</p>
+            </div>
+            <div class="flex space-x-2">
+                <button class="p-3 border border-zinc-800 rounded-full hover:bg-zinc-800 transition">←</button>
+                <button class="p-3 border border-zinc-800 rounded-full hover:bg-zinc-800 transition">→</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 xl:grid-cols-6 gap-8" id="movieContainer">
+        </div>
+    </section>
+
+    <section class="py-20 px-6 md:px-12 bg-[#050505] overflow-hidden">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-end mb-12 opacity-0" id="sectionHeader">
+            <div>
+                <h2 class="text-4xl font-black flex items-center mb-2">
+                    <span class="w-2 h-10 bg-yellow-500 mr-4 rounded-full"></span>
+                    Top 10 on IMDb this week
+                </h2>
+                <p class="text-gray-500 font-medium text-lg">Global rankings based on user engagement and box office.</p>
+            </div>
+            <div class="hidden md:flex space-x-3">
+                <button class="p-3 border border-zinc-800 rounded-full hover:bg-yellow-500 hover:text-black transition duration-300">←</button>
+                <button class="p-3 border border-zinc-800 rounded-full hover:bg-yellow-500 hover:text-black transition duration-300">→</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-10" id="trendingGrid">
+            </div>
+    </div>
+</section>
+
+<section class="py-24 px-6 md:px-12 bg-[#050505]">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-end mb-16 opacity-0" id="celebHeader">
+            <div>
+                <h2 class="text-4xl font-black flex items-center mb-3">
+                    <span class="w-2 h-10 bg-yellow-500 mr-4 rounded-full"></span>
+                    Most Popular Celebrities
+                </h2>
+                <p class="text-gray-400 font-medium">The most searched stars on IMDb this week.</p>
+            </div>
+            <button class="text-yellow-500 font-bold hover:underline">View All →</button>
+        </div>
+
+        <div class="flex space-x-12 overflow-x-auto pb-10 no-scrollbar items-center" id="celebList">
+            </div>
+    </div>
+</section>
+<section class="py-20 px-6 md:px-12 bg-[#050505]">
+    <div class="container mx-auto">
+        <div class="flex justify-between items-end mb-12 opacity-0" id="featuredHeader">
+            <div>
+                <h2 class="text-4xl font-black flex items-center mb-3">
+                    <span class="w-2 h-10 bg-yellow-500 mr-4 rounded-full"></span>
+                    Featured Today
+                </h2>
+                <p class="text-gray-400 font-medium">Top stories, photos, and videos curated by our editors.</p>
+            </div>
+            <div class="flex space-x-2">
+                <button class="bg-zinc-900 border border-zinc-800 p-2 rounded-lg hover:bg-zinc-800 transition">View All</button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6" id="featuredGrid">
+            <div class="md:col-span-8 group relative rounded-2xl overflow-hidden aspect-video cursor-pointer opacity-0 translate-y-10 featured-card">
+                <img src="https://images.unsplash.com/photo-1485846234645-a62644f84728?w=1200" class="w-full h-full object-cover transition duration-700 group-hover:scale-105">
+                <div class="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-transparent"></div>
+                <div class="absolute bottom-0 left-0 p-8 w-full">
+                    <span class="bg-yellow-500 text-black text-xs font-black px-3 py-1 rounded uppercase mb-4 inline-block">Exclusive</span>
+                    <h3 class="text-4xl font-black mb-2 group-hover:text-yellow-500 transition">Everything We Know About 'Beef' Season 2</h3>
+                    <p class="text-zinc-300 max-w-xl">Oscar Isaac and Carey Mulligan lead the new cast of the award-winning anthology series.</p>
+                </div>
+            </div>
+
+            <div class="md:col-span-4 flex flex-col gap-6">
+                <div class="flex-1 group relative rounded-2xl overflow-hidden cursor-pointer opacity-0 translate-y-10 featured-card">
+                    <img src="https://images.unsplash.com/photo-1478720568477-152d9b164e26?w=600" class="w-full h-full object-cover transition duration-700 group-hover:scale-110">
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition"></div>
+                    <div class="absolute inset-0 p-6 flex flex-col justify-end">
+                        <h4 class="font-bold text-xl leading-tight">10 Best Psychological Thrillers of All Time</h4>
+                    </div>
+                </div>
+                <div class="flex-1 group relative rounded-2xl overflow-hidden cursor-pointer opacity-0 translate-y-10 featured-card">
+                    <img src="https://images.unsplash.com/photo-1598899134739-24c46f58b8c0?w=600" class="w-full h-full object-cover transition duration-700 group-hover:scale-110">
+                    <div class="absolute inset-0 bg-black/40 group-hover:bg-black/20 transition"></div>
+                    <div class="absolute inset-0 p-6 flex flex-col justify-end">
+                        <h4 class="font-bold text-xl leading-tight">Celebrating Women's History Month in Film</h4>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+<footer class="bg-[#050505] pt-20 pb-10 border-t border-zinc-900 overflow-hidden">
+    <div class="container mx-auto px-6 md:px-12">
+        
+        <div class="flex flex-col md:flex-row justify-between items-center mb-16 gap-8 opacity-0" id="footerTop">
+            <div class="text-center md:text-left">
+                <div class="bg-yellow-500 text-black font-black px-4 py-1.5 rounded-md text-2xl tracking-tighter inline-block mb-4">IMDb</div>
+                <p class="text-gray-500 font-medium max-w-sm">The world's most popular and authoritative source for movie, TV and celebrity content.</p>
+            </div>
+            
+            <div class="flex flex-col items-center md:items-end gap-4">
+                <p class="font-bold text-sm tracking-widest uppercase text-zinc-400">Follow Nexus</p>
+                <div class="flex space-x-4">
+                    <a href="#" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all duration-300">IG</a>
+                    <a href="#" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all duration-300">X</a>
+                    <a href="#" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all duration-300">YT</a>
+                    <a href="#" class="w-12 h-12 rounded-full border border-zinc-800 flex items-center justify-center hover:bg-yellow-500 hover:text-black hover:border-yellow-500 transition-all duration-300">FB</a>
+                </div>
+            </div>
+        </div>
+
+        <hr class="border-zinc-900 mb-16">
+
+        <div class="grid grid-cols-2 md:grid-cols-4 gap-12 mb-20 opacity-0" id="footerLinks">
+            <div>
+                <h5 class="text-white font-black mb-6 uppercase text-xs tracking-widest">Get the App</h5>
+                <ul class="space-y-4 text-gray-500 text-sm font-bold">
+                    <li class="hover:text-yellow-500 cursor-pointer transition">iPhone & iPad</li>
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Android App</li>
+                </ul>
+            </div>
+            <div>
+                <h5 class="text-white font-black mb-6 uppercase text-xs tracking-widest">Community</h5>
+                <ul class="space-y-4 text-gray-500 text-sm font-bold">
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Help Center</li>
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Contributor Zone</li>
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Polls</li>
+                </ul>
+            </div>
+            <div>
+                <h5 class="text-white font-black mb-6 uppercase text-xs tracking-widest">IMDbPro</h5>
+                <ul class="space-y-4 text-gray-500 text-sm font-bold">
+                    <li class="hover:text-yellow-500 cursor-pointer transition">For Professionals</li>
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Free Trial</li>
+                </ul>
+            </div>
+            <div>
+                <h5 class="text-white font-black mb-6 uppercase text-xs tracking-widest">Legal</h5>
+                <ul class="space-y-4 text-gray-500 text-sm font-bold">
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Conditions of Use</li>
+                    <li class="hover:text-yellow-500 cursor-pointer transition">Privacy Policy</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="flex flex-col md:flex-row justify-between items-center pt-10 border-t border-zinc-900 opacity-0" id="footerBottom">
+            <p class="text-zinc-600 text-xs font-bold mb-6 md:mb-0">© 2026 IMDb NEXUS. AN AMAZON COMPANY. BUILT FOR WEB DEVELOPERS.</p>
+            
+            <button onclick="scrollToTop()" class="group flex items-center space-x-3 text-xs font-black uppercase tracking-widest text-zinc-400 hover:text-white transition">
+                <span>Back to top</span>
+                <div class="w-10 h-10 rounded-full border border-zinc-800 flex items-center justify-center group-hover:border-yellow-500 transition">
+                    ↑
+                </div>
+            </button>
+        </div>
+    </div>
+</footer>
+    <script>
+        // MASTER MOVIE DATABASE
+        const movieDB = [
+            { id: 1, title: "Oppenheimer", year: 2023, rating: 8.4, img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?q=80&w=1925", tag: "Historical Drama" },
+            { id: 2, title: "The Batman", year: 2022, rating: 7.8, img: "https://images.unsplash.com/photo-1611419010196-a360856ff42f?q=80&w=1964", tag: "Crime / Noir" },
+            { id: 3, title: "Interstellar", year: 2014, rating: 8.7, img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?q=80&w=2072", tag: "Sci-Fi Epic" },
+            { id: 4, title: "Joker", year: 2019, rating: 8.4, img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?q=80&w=2037", tag: "Psychological" },
+            { id: 5, title: "Dune", year: 2021, rating: 8.0, img: "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?q=80&w=2070", tag: "Space Opera" },
+            { id: 6, title: "Matrix", year: 1999, rating: 8.7, img: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?q=80&w=2070", tag: "Action" },
+            { id: 7, title: "Spider-Man", year: 2023, rating: 8.9, img: "https://images.unsplash.com/photo-1635805737707-575885ab0820?q=80&w=1974", tag: "Animation" },
+            { id: 8, title: "Inception", year: 2010, rating: 8.8, img: "https://images.unsplash.com/photo-1614850523459-c2f4c699c52e?q=80&w=2070", tag: "Heist" }
+        ];
+
+        const container = document.getElementById('movieContainer');
+        const searchInput = document.getElementById('mainSearch');
+        const searchResults = document.getElementById('searchResults');
+
+        // Render Movie Grid
+        function renderMovies(data) {
+            container.innerHTML = data.map(movie => `
+                <div class="movie-card group cursor-pointer">
+                    <div class="relative overflow-hidden rounded-2xl aspect-[2/3] shadow-xl">
+                        <img src="${movie.img}" class="w-full h-full object-cover transform group-hover:scale-110 transition duration-700" loading="lazy">
+                        <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                            <button class="bg-yellow-500 text-black font-bold px-4 py-2 rounded-full transform translate-y-4 group-hover:translate-y-0 transition">Quick View</button>
+                        </div>
+                        <div class="absolute top-3 left-3 glass-card px-2 py-1 rounded text-[10px] font-black uppercase tracking-tighter">★ ${movie.rating}</div>
+                    </div>
+                    <div class="mt-4">
+                        <h3 class="font-bold text-white group-hover:text-yellow-500 transition line-clamp-1">${movie.title}</h3>
+                        <p class="text-zinc-500 text-xs mt-1 font-semibold">${movie.year} • ${movie.tag}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // --- SEARCH LOGIC ---
+        searchInput.addEventListener('input', (e) => {
+            const val = e.target.value.toLowerCase();
+            if (val.length > 0) {
+                const filtered = movieDB.filter(m => m.title.toLowerCase().includes(val));
+                searchResults.classList.remove('hidden');
+                searchResults.innerHTML = filtered.length > 0 ?
+                    filtered.map(m => `
+                        <div class="flex items-center space-x-4 p-4 hover:bg-zinc-800 transition cursor-pointer border-b border-zinc-800">
+                            <img src="${m.img}" class="w-12 h-16 object-cover rounded">
+                            <div>
+                                <h4 class="font-bold text-sm text-white">${m.title}</h4>
+                                <p class="text-xs text-gray-400">${m.year} • ★ ${m.rating}</p>
+                            </div>
+                        </div>
+                    `).join('') : '<p class="p-6 text-center text-gray-500">No titles found.</p>';
+            } else {
+                searchResults.classList.add('hidden');
+            }
+        });
+
+        // --- ANIME.JS ANIMATIONS ---
+
+        // 1. Initial Page Load (Complex Timeline)
+        const tl = anime.timeline({
+            easing: 'easeOutExpo'
+        });
+
+        tl.add({
+            targets: '.logo-trigger',
+            scale: [0, 1],
+            opacity: [0, 1],
+            duration: 1200
+        }).add({
+            targets: '.stagger-hero',
+            translateY: [50, 0],
+            opacity: [0, 1],
+            delay: anime.stagger(150),
+            duration: 1500
+        }, "-=800").add({
+            targets: '.movie-card',
+            scale: [0.9, 1],
+            opacity: [0, 1],
+            delay: anime.stagger(100),
+            duration: 1000
+        }, "-=1000");
+
+        // 2. 3D Card Hover Effect
+        const card = document.getElementById('floatingCard');
+        document.addEventListener('mousemove', (e) => {
+            const x = (window.innerWidth / 2 - e.pageX) / 25;
+            const y = (window.innerHeight / 2 - e.pageY) / 25;
+
+            anime({
+                targets: '#floatingCard',
+                rotateY: x,
+                rotateX: -y,
+                duration: 400,
+                easing: 'easeOutQuad'
+            });
+        });
+
+        // Initialize
+        renderMovies(movieDB);
+
+
+        const trendingData = [
+            { id: 1, title: "War Machine", rating: 6.8, img: "https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=600", year: "2025" },
+            { id: 2, title: "The Bride!", rating: 7.2, img: "https://images.unsplash.com/photo-1626814026160-2237a95fc5a0?w=600", year: "2025" },
+            { id: 3, title: "Paradise", rating: 8.5, img: "https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=600", year: "2024" },
+            { id: 4, title: "Young Sherlock", rating: 7.0, img: "https://images.unsplash.com/photo-1611419010196-a360856ff42f?w=600", year: "2025" },
+            { id: 5, title: "Hoppers", rating: 6.4, img: "https://images.unsplash.com/photo-1509248961158-e54f6934749c?w=600", year: "2026" }
+        ];
+
+        function initTrending() {
+            const grid = document.getElementById('trendingGrid');
+
+            grid.innerHTML = trendingData.map(movie => `
+            <div class="trending-card group relative opacity-0 translate-y-10 cursor-pointer">
+                <div class="rank-number">${movie.id}</div>
+                
+                <div class="poster-wrapper relative rounded-xl overflow-hidden aspect-[2/3] ml-6 z-20">
+                    <img src="${movie.img}" class="w-full h-full object-cover group-hover:scale-110 transition duration-700 ease-in-out">
+                    <div class="absolute inset-0 bg-gradient-to-t from-black via-transparent to-transparent opacity-60"></div>
+                    
+                    <div class="absolute inset-0 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
+                        <button class="bg-yellow-500 text-black p-4 rounded-full font-bold transform scale-50 group-hover:scale-100 transition duration-300">
+                            ▶
+                        </button>
+                    </div>
+                </div>
+
+                <div class="mt-6 ml-6">
+                    <div class="flex items-center space-x-2 text-sm mb-1">
+                        <span class="text-yellow-500">★</span>
+                        <span class="font-bold">${movie.rating}</span>
+                    </div>
+                    <h3 class="font-extrabold text-lg group-hover:text-yellow-500 transition duration-300 truncate">${movie.title}</h3>
+                    <p class="text-zinc-500 text-sm font-semibold">${movie.year}</p>
+                    
+                    <button class="mt-4 w-full py-2 bg-zinc-900 border border-zinc-800 rounded-lg text-xs font-black uppercase tracking-widest hover:bg-white hover:text-black transition duration-300">
+                        + Watchlist
+                    </button>
+                </div>
+            </div>
+        `).join('');
+
+            // Anime.js Entry Animation
+            anime.timeline({ easing: 'easeOutExpo' })
+                .add({
+                    targets: '#sectionHeader',
+                    opacity: [0, 1],
+                    translateY: [20, 0],
+                    duration: 1000
+                })
+                .add({
+                    targets: '.trending-card',
+                    opacity: [0, 1],
+                    translateY: [40, 0],
+                    delay: anime.stagger(150),
+                    duration: 1200
+                }, '-=600');
+        }
+
+        // Call initialize
+        initTrending();
+
+        const celebData = [
+        { rank: 1, name: "Cillian Murphy", role: "Actor", img: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?w=400" },
+        { rank: 2, name: "Zendaya", role: "Actress", img: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?w=400" },
+        { rank: 3, name: "Robert Downey Jr", role: "Actor", img: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=400" },
+        { rank: 4, name: "Emma Stone", role: "Actress", img: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=400" },
+        { rank: 5, name: "Alan Ritchson", role: "Actor", img: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?w=400" },
+        { rank: 6, name: "Austin Butler", role: "Actor", img: "https://images.unsplash.com/photo-1539571696357-5a69c17a67c6?w=400" }
+    ];
+
+    function initCelebs() {
+        const list = document.getElementById('celebList');
+        
+        list.innerHTML = celebData.map(celeb => `
+            <div class="celeb-card opacity-0 translate-x-20">
+                <div class="celeb-image-wrapper">
+                    <img src="${celeb.img}" alt="${celeb.name}" class="celeb-img">
+                    <div class="celeb-rank">${celeb.rank}</div>
+                </div>
+                <h4 class="text-white font-bold text-lg hover:text-yellow-500 transition duration-300 cursor-pointer">${celeb.name}</h4>
+                <p class="text-zinc-500 text-sm font-semibold mt-1">${celeb.role}</p>
+            </div>
+        `).join('');
+
+        // Staggered horizontal entry animation
+        anime.timeline({ easing: 'easeOutExpo' })
+        .add({
+            targets: '#celebHeader',
+            opacity: [0, 1],
+            translateY: [20, 0],
+            duration: 800
+        })
+        .add({
+            targets: '.celeb-card',
+            opacity: [0, 1],
+            translateX: [50, 0],
+            delay: anime.stagger(120),
+            duration: 1000
+        }, '-=400');
+    }
+
+    initCelebs();
+
+    function initFeatured() {
+        // Anime.js Staggered Entry
+        anime.timeline({ easing: 'easeOutExpo' })
+        .add({
+            targets: '#featuredHeader',
+            opacity: [0, 1],
+            translateY: [20, 0],
+            duration: 800
+        })
+        .add({
+            targets: '.featured-card',
+            opacity: [0, 1],
+            translateY: [40, 0],
+            delay: anime.stagger(200),
+            duration: 1200
+        }, '-=400');
+    }
+
+    // Call initialize
+    initFeatured();
+
+    function initFooter() {
+        // Trigger animations when the footer enters the viewport (simulated here)
+        anime.timeline({
+            easing: 'easeOutExpo',
+        })
+        .add({
+            targets: '#footerTop',
+            translateY: [30, 0],
+            opacity: [0, 1],
+            duration: 1000
+        })
+        .add({
+            targets: '#footerLinks',
+            translateY: [30, 0],
+            opacity: [0, 1],
+            delay: anime.stagger(100),
+            duration: 1000
+        }, '-=600')
+        .add({
+            targets: '#footerBottom',
+            opacity: [0, 1],
+            duration: 1200
+        }, '-=400');
+    }
+
+    // Smooth Scroll Logic using Anime.js
+    function scrollToTop() {
+        const scrollData = { y: window.scrollY };
+        anime({
+            targets: scrollData,
+            y: 0,
+            duration: 1000,
+            easing: 'easeInOutExpo',
+            update: () => window.scrollTo(0, scrollData.y)
+        });
+    }
+
+    // Initialize footer on load
+    window.addEventListener('load', initFooter);
+    </script>
+</body>
+
+</html>
